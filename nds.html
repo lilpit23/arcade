@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDS | Lilpit Arcade</title>
+<meta name="description" content="Play your own Nintendo DS games in the browser with autosave and 9 save slots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .screen #game { height: min(88vh, 960px); }
+  .save-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .save-bar label { color: var(--muted); }
+  .slots { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .slot { border: 3px solid var(--border); background: var(--bg-2); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .slot.filled { border-color: var(--cyan); }
+  .slot.flash { border-color: var(--neon); }
+  .slot-name { font-family: var(--font-title); font-size: 10px; color: var(--yellow); line-height: 1.6; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .slot-time { font-size: 17px; color: var(--muted); min-height: 1.2em; }
+  .slot .btn { font-size: 9px; padding: 7px 8px; }
+  .keys kbd, .slot kbd { font-family: var(--font-title); font-size: 10px; border: 2px solid var(--border); padding: 2px 5px; color: var(--cyan); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999;
+    background: #000; color: var(--neon); border: 3px solid var(--neon); padding: 10px 16px;
+    font-family: var(--font-title); font-size: 11px; box-shadow: 4px 4px 0 var(--shadow); pointer-events: none; }
+  .toast.err { color: var(--pink); border-color: var(--pink); }
+  @media (max-width: 520px) { .screen #game { height: 75vh; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site-header">
+    <h1 class="logo"><a href="index.html" id="site-name">LILPIT ARCADE</a></h1>
+    <div class="insert-coin"><span class="blink">&#9654; INSERT COIN</span></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <a class="tab" role="tab" href="index.html#games" data-tab="games">&#127918; GAMES</a>
+    <a class="tab" role="tab" href="full-games.html" data-tab="full-games">FULL GAMES</a>
+    <a class="tab" role="tab" aria-selected="true" href="nds.html" data-tab="nds">&#128377; NDS</a>
+    <a class="tab" role="tab" href="larp.html" data-tab="larp">&#127917; LARP</a>
+    <a class="tab" role="tab" href="index.html#hacks" data-tab="hacks">&#128190; ROM HACKS</a>
+    <a class="tab" role="tab" href="index.html#projects" data-tab="projects">&#128736; PROJECTS</a>
+  </nav>
+
+  <div id="setup">
+    <div class="panel">
+      <h2>NINTENDO DS EMULATOR</h2>
+      <p>Pick a DS game file from your own device. It loads straight into your browser and is never uploaded. Saves stay in this browser.</p>
+      <p class="keys"><kbd>F1</kbd>&ndash;<kbd>F9</kbd> save to slot 1&ndash;9 &middot; <kbd>SHIFT</kbd>+<kbd>F1</kbd>&ndash;<kbd>F9</kbd> load that slot &middot; the game also autosaves while you play.</p>
+      <p class="meta">Supported: .nds (.zip and .7z work too)</p>
+    </div>
+
+    <div class="steps">
+      <div class="panel">
+        <div class="step-num">STEP 1 &middot; ROM</div>
+        <label class="file-drop" id="rom-drop">
+          <input type="file" id="rom-file" accept=".nds,.zip,.7z">
+          Click or drop your .nds file here
+          <span class="file-name" id="rom-name"></span>
+        </label>
+      </div>
+
+      <div class="panel">
+        <div class="step-num">STEP 2 &middot; OPTIONS</div>
+        <p>
+          <label for="core">CORE</label>
+          <select class="select" id="core">
+            <option value="melonds">melonDS (best accuracy)</option>
+            <option value="desmume2015">DeSmuME (faster on weak devices)</option>
+          </select>
+        </p>
+        <p>
+          <label for="autosave-every">AUTOSAVE</label>
+          <select class="select" id="autosave-every">
+            <option value="0">Off</option>
+            <option value="30">Every 30 seconds</option>
+            <option value="60">Every minute</option>
+            <option value="120">Every 2 minutes</option>
+            <option value="300">Every 5 minutes</option>
+          </select>
+        </p>
+        <p><label><input type="checkbox" id="resume" checked> Resume from autosave</label></p>
+      </div>
+
+      <div class="panel">
+        <div class="step-num">STEP 3 &middot; PLAY</div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="start" disabled>START</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="play" hidden>
+    <div class="screen" id="screen"><div id="game"></div></div>
+    <div class="panel">
+      <div class="save-bar">
+        <h2 style="margin:0">SAVE SLOTS</h2>
+        <span class="keys"><kbd>F1</kbd>&ndash;<kbd>F9</kbd> save &middot; <kbd>SHIFT</kbd>+<kbd>F#</kbd> load</span>
+      </div>
+      <div class="slots" id="slots"></div>
+    </div>
+    <p class="meta">To switch games, <a href="nds.html">reload this page</a>. Powered by <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a>.</p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="js/config.js"></script>
+<script src="js/counter.js"></script>
+<script src="js/nds.js"></script>
+</body>
+</html>

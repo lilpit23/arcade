@@ -42,6 +42,9 @@ Edit `js/config.js` to change the site name, tagline and play counter:
 ## ROM hacks
 `data/hacks.json` lists hacks shown on the ROM HACKS tab. Players supply their own base ROM, and `emulator.html` applies IPS, UPS or BPS patches in the browser. An entry with a `patchUrl` loads the creator's version-pinned patch automatically. Use a direct patch file URL that allows browser requests and set `releaseUrl` to the official release page. Players can also select a patch file manually. Don't commit ROM files or patched ROMs to this repo.
 
+## NDS emulator
+`nds.html` (the NDS tab) plays the player's own `.nds` file with EmulatorJS (melonDS or DeSmuME). `F1`–`F9` save a state to slot 1–9 and `Shift`+`F1`–`F9` load it. It also autosaves on a timer you can change, and whenever the tab is hidden or closed, then offers to resume from that autosave next time. States are kept per game in the browser's IndexedDB.
+
 ## Limits
 GitHub Pages allows files up to 100 MB and about 1 GB per site.
 

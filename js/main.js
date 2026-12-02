@@ -68,6 +68,10 @@
       location.replace("full-games.html");
       return;
     }
+    if (tab === "nds") {
+      location.replace("nds.html");
+      return;
+    }
     if (tab === "larp") {
       location.replace("larp.html");
       return;
