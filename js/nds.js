@@ -155,6 +155,8 @@
   function onGameStart() {
     gm = window.EJS_emulator && window.EJS_emulator.gameManager;
     if (!gm) return;
+    // Let fast forward run as fast as the device allows (EmulatorJS caps it at 3x by default).
+    try { gm.functions.setFastForwardRatio(0); } catch (e) { console.warn("Couldn't uncap fast forward", e); }
     const finish = () => { ready = true; scheduleAutosave(); };
     if (!$("#resume").checked) return finish();
     getState(AUTO).then((auto) => {
@@ -254,7 +256,7 @@
     KeyQ: 10, KeyE: 11,
     KeyZ: 2, KeyC: 3,
     Numpad4: 8, Numpad6: 0, Numpad8: 9, Numpad2: 1,
-    Space: 27, // fast forward while held
+    Space: "ff", // fast forward while held
   };
   const held = new Set();
   function emuMenuOpen() {
@@ -264,7 +266,24 @@
     return typeof ejs.isPopupOpen === "function" && ejs.isPopupOpen();
   }
   function press(id, down) {
+    if (id === "ff") return fastForward(down);
     try { gm.simulateInput(0, id, down ? 1 : 0); } catch (err) { console.warn("Input failed", err); }
+  }
+
+  // Fast forward is switched on directly rather than through EmulatorJS's input id 27, which
+  // flips relative to its own menu setting. DS emulation leaves little spare CPU, so DeSmuME also
+  // skips drawing frames while it's held to get more speed out of it.
+  function fastForward(on) {
+    const ejs = window.EJS_emulator;
+    const keepOn = !on && ejs && ejs.isFastForward; // fast forward switched on in the emulator's own menu
+    try {
+      if (gm.functions && gm.functions.toggleFastForward) gm.functions.toggleFastForward(on || keepOn ? 1 : 0);
+      else gm.simulateInput(0, 27, on ? 1 : 0);
+    } catch (err) { console.warn("Fast forward failed", err); }
+    if (window.EJS_core === "desmume2015") {
+      try { gm.functions.setVariable("desmume_frameskip", on ? "3" : "0"); } catch {}
+    }
+    $("#ff-badge").hidden = !on;
   }
   function onControlKey(e) {
     const id = KEYS[e.code];
