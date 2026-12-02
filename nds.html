@@ -20,6 +20,8 @@
   .slot-name { font-family: var(--font-title); font-size: 10px; color: var(--yellow); line-height: 1.6; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .slot-time { font-size: 17px; color: var(--muted); min-height: 1.2em; }
   .slot .btn { font-size: 9px; padding: 7px 8px; }
+  .controls-hint { margin: -14px 0 24px; text-align: center; }
+  .keys kbd + kbd { margin-left: 2px; }
   .keys kbd, .slot kbd { font-family: var(--font-title); font-size: 10px; border: 2px solid var(--border); padding: 2px 5px; color: var(--cyan); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9999;
     background: #000; color: var(--neon); border: 3px solid var(--neon); padding: 10px 16px;
@@ -48,6 +50,7 @@
     <div class="panel">
       <h2>NINTENDO DS EMULATOR</h2>
       <p>Pick a DS game file from your own device. It loads straight into your browser and is never uploaded. Saves stay in this browser.</p>
+      <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &middot; <kbd>NUM 4</kbd> A &middot; <kbd>NUM 6</kbd> B &middot; <kbd>NUM 8</kbd> X &middot; <kbd>NUM 2</kbd> Y &middot; <kbd>Q</kbd> L &middot; <kbd>E</kbd> R &middot; <kbd>Z</kbd> select &middot; <kbd>C</kbd> start &middot; hold <kbd>SPACE</kbd> fast forward</p>
       <p class="keys"><kbd>F1</kbd>&ndash;<kbd>F9</kbd> save to slot 1&ndash;9 &middot; <kbd>SHIFT</kbd>+<kbd>F1</kbd>&ndash;<kbd>F9</kbd> load that slot &middot; the game also autosaves while you play.</p>
       <p class="meta">Supported: .nds (.zip and .7z work too)</p>
     </div>
@@ -96,6 +99,7 @@
 
   <div id="play" hidden>
     <div class="screen" id="screen"><div id="game"></div></div>
+    <p class="keys controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &middot; <kbd>NUM 4</kbd> A &middot; <kbd>NUM 6</kbd> B &middot; <kbd>NUM 8</kbd> X &middot; <kbd>NUM 2</kbd> Y &middot; <kbd>Q</kbd> L &middot; <kbd>E</kbd> R &middot; <kbd>Z</kbd> select &middot; <kbd>C</kbd> start &middot; hold <kbd>SPACE</kbd> fast forward</p>
     <div class="panel">
       <div class="save-bar">
         <h2 style="margin:0">SAVE SLOTS</h2>

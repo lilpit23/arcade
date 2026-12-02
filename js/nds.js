@@ -245,6 +245,55 @@
     }
   }, true);
 
+  // ---------- controls ----------
+  // Fixed keyboard layout, sent straight to the core so old EmulatorJS control settings can't override it.
+  // Uses physical key codes, so the numpad works with Num Lock on or off.
+  // EmulatorJS input ids: 0 B, 1 Y, 2 Select, 3 Start, 4 Up, 5 Down, 6 Left, 7 Right, 8 A, 9 X, 10 L, 11 R, 27 fast forward.
+  const KEYS = {
+    KeyW: 4, KeyS: 5, KeyA: 6, KeyD: 7,
+    KeyQ: 10, KeyE: 11,
+    KeyZ: 2, KeyC: 3,
+    Numpad4: 8, Numpad6: 0, Numpad8: 9, Numpad2: 1,
+    Space: 27, // fast forward while held
+  };
+  const held = new Set();
+  function emuMenuOpen() {
+    const ejs = window.EJS_emulator;
+    if (!ejs) return false;
+    if (ejs.settingsMenu && ejs.settingsMenu.style.display !== "none") return true;
+    return typeof ejs.isPopupOpen === "function" && ejs.isPopupOpen();
+  }
+  function press(id, down) {
+    try { gm.simulateInput(0, id, down ? 1 : 0); } catch (err) { console.warn("Input failed", err); }
+  }
+  function onControlKey(e) {
+    const id = KEYS[e.code];
+    if (id === undefined || !gm || e.ctrlKey || e.altKey || e.metaKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))) return;
+    const down = e.type === "keydown";
+    if (down && emuMenuOpen()) return; // let EmulatorJS menus (e.g. its control remapper) see the key
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (down) {
+      if (e.repeat || held.has(e.code)) return;
+      held.add(e.code);
+    } else {
+      if (!held.delete(e.code)) return;
+    }
+    press(id, down);
+  }
+  window.addEventListener("keydown", onControlKey, true);
+  window.addEventListener("keyup", onControlKey, true);
+  // Release everything if the window loses focus mid-press, so buttons and fast forward don't stick.
+  const releaseAll = () => {
+    if (!gm) return held.clear();
+    held.forEach((code) => press(KEYS[code], false));
+    held.clear();
+  };
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") releaseAll(); });
+
   // ---------- slot panel ----------
   function flash(slot) {
     const el = document.querySelector(`.slot[data-slot="${slot}"]`);
