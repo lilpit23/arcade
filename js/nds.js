@@ -53,11 +53,15 @@
       t.onabort = () => reject(t.error);
     });
   }
-  const slotKey = (slot) => `${rom.key}#${slot}`;
+  // Save states only load in the core that made them, so each core gets its own slots.
+  // melonDS keeps the original key so existing saves still show up.
+  const coreName = () => window.EJS_core || $("#core").value;
+  const statePrefix = () => coreName() === "melonds" ? rom.key : `${rom.key}@${coreName()}`;
+  const slotKey = (slot) => `${statePrefix()}#${slot}`;
   const putState = (slot, state) => tx("readwrite", (s) => s.put({ state, time: Date.now() }, slotKey(slot)));
   const getState = (slot) => tx("readonly", (s) => s.get(slotKey(slot)));
   async function slotInfo() {
-    const keys = await tx("readonly", (s) => s.getAllKeys(IDBKeyRange.bound(`${rom.key}#`, `${rom.key}#￿`)));
+    const keys = await tx("readonly", (s) => s.getAllKeys(IDBKeyRange.bound(`${statePrefix()}#`, `${statePrefix()}#￿`)));
     const info = {};
     await Promise.all((keys || []).map(async (k) => {
       const slot = Number(k.slice(k.lastIndexOf("#") + 1));
@@ -83,7 +87,7 @@
   $("#core").value = pref("nds.core") || "melonds";
   $("#autosave-every").value = pref("nds.autosave") || "60";
   $("#resume").checked = pref("nds.resume") !== "0";
-  $("#core").onchange = () => pref("nds.core", $("#core").value);
+  $("#core").onchange = () => { pref("nds.core", $("#core").value); if (rom) describe(selection); };
   $("#autosave-every").onchange = () => { pref("nds.autosave", $("#autosave-every").value); scheduleAutosave(); };
   $("#resume").onchange = () => pref("nds.resume", $("#resume").checked ? "1" : "0");
 
@@ -110,6 +114,10 @@
     if (mine !== selection) return;
     rom = { name: file.name, bytes, ...identify(file.name, bytes) };
     $("#rom-name").textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
+    await describe(mine);
+  }
+
+  async function describe(mine) {
     let auto = null;
     try { auto = await getState(AUTO); } catch {}
     if (mine !== selection) return;
@@ -272,7 +280,8 @@
 
   // Fast forward is switched on directly rather than through EmulatorJS's input id 27, which
   // flips relative to its own menu setting. DS emulation leaves little spare CPU, so DeSmuME also
-  // skips drawing frames while it's held to get more speed out of it.
+  // skips drawing 9 of every 10 frames while it's held: drawing is most of its work in 3D scenes.
+  // melonDS has no frame skip option, so it can only use whatever power is spare.
   function fastForward(on) {
     const ejs = window.EJS_emulator;
     const keepOn = !on && ejs && ejs.isFastForward; // fast forward switched on in the emulator's own menu
@@ -281,7 +290,7 @@
       else gm.simulateInput(0, 27, on ? 1 : 0);
     } catch (err) { console.warn("Fast forward failed", err); }
     if (window.EJS_core === "desmume2015") {
-      try { gm.functions.setVariable("desmume_frameskip", on ? "3" : "0"); } catch {}
+      try { gm.functions.setVariable("desmume_frameskip", on ? "9" : "0"); } catch {}
     }
     showSpeed(on);
   }
@@ -305,8 +314,10 @@
       const speed = (frame - lastFrame) / ((now - lastTime) / 1000) / 60;
       lastFrame = frame;
       lastTime = now;
-      badge.textContent = `▶▶ FAST FORWARD ${speed.toFixed(1)}x` +
-        (speed < 1.15 ? " · NO SPARE POWER ON THIS DEVICE" : "");
+      const slow = window.EJS_core === "melonds"
+        ? (speed < 1.5 ? " · FOR MORE SPEED, PICK THE DESMUME CORE" : "")
+        : (speed < 1.15 ? " · NO SPARE POWER ON THIS DEVICE" : "");
+      badge.textContent = `▶▶ FAST FORWARD ${speed.toFixed(1)}x` + slow;
     }, 1000);
   }
   function onControlKey(e) {
