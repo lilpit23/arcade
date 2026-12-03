@@ -283,7 +283,31 @@
     if (window.EJS_core === "desmume2015") {
       try { gm.functions.setVariable("desmume_frameskip", on ? "3" : "0"); } catch {}
     }
-    $("#ff-badge").hidden = !on;
+    showSpeed(on);
+  }
+
+  // While fast forward is held, show the real speed reached (emulated frames per second vs the DS's ~60),
+  // so it's clear whether the device has any spare power to go faster.
+  let speedTimer = null;
+  function frameCount() {
+    try { return gm.functions.getFrameNum(); } catch { return null; }
+  }
+  function showSpeed(on) {
+    const badge = $("#ff-badge");
+    clearInterval(speedTimer);
+    speedTimer = null;
+    badge.hidden = !on;
+    badge.textContent = "▶▶ FAST FORWARD";
+    if (!on || frameCount() === null) return;
+    let lastFrame = frameCount(), lastTime = performance.now();
+    speedTimer = setInterval(() => {
+      const frame = frameCount(), now = performance.now();
+      const speed = (frame - lastFrame) / ((now - lastTime) / 1000) / 60;
+      lastFrame = frame;
+      lastTime = now;
+      badge.textContent = `▶▶ FAST FORWARD ${speed.toFixed(1)}x` +
+        (speed < 1.15 ? " · NO SPARE POWER ON THIS DEVICE" : "");
+    }, 1000);
   }
   function onControlKey(e) {
     const id = KEYS[e.code];
