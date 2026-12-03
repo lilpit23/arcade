@@ -84,10 +84,12 @@
   }
 
   // ---------- setup ----------
-  $("#core").value = pref("nds.core") || "melonds";
+  // DeSmuME is the default because only it can skip frames, which fast forward needs.
+  // A new preference key moves everyone onto it once; picking melonDS again is remembered.
+  $("#core").value = pref("nds.core2") || "desmume2015";
   $("#autosave-every").value = pref("nds.autosave") || "60";
   $("#resume").checked = pref("nds.resume") !== "0";
-  $("#core").onchange = () => { pref("nds.core", $("#core").value); if (rom) describe(selection); };
+  $("#core").onchange = () => { pref("nds.core2", $("#core").value); if (rom) describe(selection); };
   $("#autosave-every").onchange = () => { pref("nds.autosave", $("#autosave-every").value); scheduleAutosave(); };
   $("#resume").onchange = () => pref("nds.resume", $("#resume").checked ? "1" : "0");
 
