@@ -14,26 +14,13 @@ Edit `js/config.js` to change the site name, tagline and play counter:
 - `counter: "local"` counts plays per device only.
 
 ## Add a game
-1. Put the game's files in `games/<game-id>/`. It needs an `index.html`.
-2. Add an entry to `data/games.json`:
-```json
-{
-  "id": "my-game",
-  "title": "My Game",
-  "type": "arcade",
-  "description": "One line about the game.",
-  "path": "games/my-game/index.html",
-  "thumb": "thumbs/my-game.png",
-  "glyph": "MG",
-  "color": "#ff2e88",
-  "controls": "Arrow keys",
-  "tags": ["fun"],
-  "license": "MIT",
-  "source": "https://github.com/someone/my-game",
-  "added": "2026-11-06"
-}
-```
-`type` becomes a filter button automatically, so new types like `"shooter"` just work. `thumb` is optional. Without it, the card shows `glyph` on a `color` background.
+On the Games tab, press **+ ADD GAME**, give it a title, pick the game (a single `.html` file, or a folder with an `index.html`) and a thumbnail, then press **SAVE TO ARCADE**. The page commits the files to `games/<id>/`, the thumbnail to `thumbs/`, and an entry to `data/games.json`, so the game stays for every visitor. It's playable about a minute later, once GitHub Pages rebuilds.
+
+Saving needs a GitHub fine-grained personal access token with **Contents: Read and write** on this repo. It's stored only in your browser. With a token saved, uploaded games show a **REMOVE** button that deletes them from the repo.
+
+The repo and branch it commits to are set in `js/config.js` under `repo`. Use the branch GitHub Pages deploys from.
+
+You can still add a game by hand: put its files in `games/<game-id>/` and add an entry to `data/games.json` with `id`, `title`, `type`, `description`, `path`, and optionally `thumb`, `glyph`, `color`, `controls`, `tags`, `license`, `source` and `added`.
 
 ## Add a project
 1. Put a static site in `projects/<name>/`, or just link to something hosted elsewhere.
@@ -49,27 +36,8 @@ Edit `js/config.js` to change the site name, tagline and play counter:
 GitHub Pages allows files up to 100 MB and about 1 GB per site.
 
 ## Credits
-| Game | License | Source |
+| Software | License | Source |
 |---|---|---|
-| 2048 | MIT | https://github.com/gabrielecirulli/2048 |
-| Hextris | GPL-3.0 | https://github.com/Hextris/hextris |
-| Clumsy Bird | GPL-3.0 | https://github.com/ellisonleao/clumsy-bird |
-| A Dark Room | MPL-2.0 | https://github.com/doublespeakgames/adarkroom |
-| HexGL | MIT | https://github.com/BKcore/HexGL |
 | EmulatorJS (loaded from CDN) | GPL-3.0 | https://github.com/EmulatorJS/EmulatorJS |
-
-Each game folder keeps its original license file.
-
-## Added fan projects
-
-These existing browser projects run locally through the arcade player, with no build step or external game server. Each folder includes its upstream license and commit in `UPSTREAM.md`.
-
-| Game | Upstream license | Source |
-|---|---|---|
-| Infinite Mario | Unlicense | https://github.com/robertkleffner/mariohtml5 |
-| Pacman Canvas | CC0-1.0 | https://github.com/platzhersh/pacman-canvas |
-| JavaScript Tetris | MIT | https://github.com/jakesgordon/javascript-tetris |
-
-Integration notes: Infinite Mario uses native startup instead of loading jQuery from a CDN; upstream background music is disabled. Pacman Canvas has upstream analytics, ads, obsolete app cache, and the PHP leaderboard UI disabled for static hosting; game audio and map files are local. Tetris is copied unchanged. These are unofficial fan projects. Upstream software licenses do not grant rights to third-party game names or artwork.
 
 For local development, run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root.

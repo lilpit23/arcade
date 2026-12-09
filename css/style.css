@@ -233,6 +233,26 @@ a:hover { color: var(--yellow); }
 .notice { border-color: var(--pink); }
 .notice strong { color: var(--pink); }
 
+/* ===== Add game form ===== */
+.upload { border-color: var(--neon); }
+.up-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-title); font-size: 10px; color: var(--muted); }
+.field.wide { grid-column: 1 / -1; }
+.field .search { flex: none; width: 100%; }
+.grid > .empty { grid-column: 1 / -1; }
+.field .opt { color: var(--border); }
+.field .meta { font-family: var(--font-body); font-size: 18px; }
+.up-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#up-thumb-preview { width: 120px; height: 68px; object-fit: cover; border: 2px solid var(--border); }
+.up-status { min-height: 1.3em; margin: 12px 0 0; }
+.up-status.err { color: var(--pink); }
+.up-status.ok { color: var(--neon); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--cyan); text-decoration: underline; cursor: pointer; }
+.linkish:hover { color: var(--yellow); }
+.btn.danger { background: transparent; color: var(--pink); border-color: var(--pink); }
+.btn.danger:hover { background: var(--pink); color: #000; }
+@media (max-width: 640px) { .up-grid { grid-template-columns: 1fr; } }
+
 /* ===== Player page ===== */
 .player-bar {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;

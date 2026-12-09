@@ -126,18 +126,26 @@
           <div class="btn-row">
             <a class="btn" href="${esc(href)}">PLAY</a>
             ${g.source ? `<a class="btn ghost" href="${esc(g.source)}" target="_blank" rel="noopener">SOURCE</a>` : ""}
+            ${g.uploaded && window.Uploader && window.Uploader.canEdit() ? `<button type="button" class="btn danger" data-remove="${esc(g.id)}">REMOVE</button>` : ""}
           </div>
         </div>
       </article>`;
-    }).join("") : `<div class="empty">NO GAMES FOUND<br>TRY ANOTHER SEARCH</div>`;
+    }).join("") : `<div class="empty">${games.length ? "NO GAMES FOUND<br>TRY ANOTHER SEARCH" : "NO GAMES YET<br>PRESS + ADD GAME TO UPLOAD ONE"}</div>`;
   }
+
+  // Lets js/upload.js show a saved or removed game right away, before GitHub Pages rebuilds.
+  window.Arcade = {
+    games: () => games,
+    setGames(list) { games = list; renderGames(); },
+    render: () => renderGames(),
+  };
 
   $("#game-sort").value = gameState.sort;
   $("#game-sort").onchange = (e) => { gameState.sort = e.target.value; store("arcade.sort", gameState.sort); renderGames(); };
   $("#game-search").oninput = (e) => { gameState.q = e.target.value.trim(); renderGames(); };
 
   loadJSON("data/games.json").then(async (data) => {
-    games = data;
+    games = window.Uploader ? window.Uploader.mergePending(data) : data;
     renderGames(); // draw immediately, fill in counts when they arrive
     gameState.plays = await window.Counter.getAll(games.map((g) => g.id));
     $("#counter-note").textContent = window.Counter.mode === "global"

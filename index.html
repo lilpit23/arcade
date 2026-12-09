@@ -40,9 +40,54 @@
         <option value="az">Name A&ndash;Z</option>
         <option value="za">Name Z&ndash;A</option>
       </select>
+      <button class="btn" type="button" id="add-game-toggle" aria-expanded="false" aria-controls="upload-panel">+ ADD GAME</button>
       <div class="chips" id="game-types"></div>
       <div class="counter-note" id="counter-note"></div>
     </div>
+
+    <form class="panel upload" id="upload-panel" hidden>
+      <h2>ADD A GAME</h2>
+      <p class="meta">The game is committed to the site's GitHub repo, so it stays for everyone. It's playable about a minute after you save, once GitHub Pages rebuilds.</p>
+      <div class="up-grid">
+        <label class="field">TITLE
+          <input class="search" id="up-title" type="text" required maxlength="80" placeholder="My Game">
+        </label>
+        <label class="field">TYPE <span class="opt">(optional)</span>
+          <input class="search" id="up-type" type="text" maxlength="30" placeholder="arcade, puzzle...">
+        </label>
+        <label class="field wide">DESCRIPTION <span class="opt">(optional)</span>
+          <input class="search" id="up-desc" type="text" maxlength="200" placeholder="One line about the game">
+        </label>
+        <label class="field wide">CONTROLS <span class="opt">(optional)</span>
+          <input class="search" id="up-controls" type="text" maxlength="120" placeholder="Arrow keys, Space to jump">
+        </label>
+        <div class="field wide">GAME
+          <div class="up-pick">
+            <label class="btn alt">PICK HTML FILE<input id="up-file" type="file" accept=".html,.htm,text/html" hidden></label>
+            <label class="btn alt">PICK GAME FOLDER<input id="up-folder" type="file" webkitdirectory multiple hidden></label>
+          </div>
+          <span class="meta" id="up-game-info">A single .html game, or a folder with an index.html. Unzip .zip games first.</span>
+        </div>
+        <div class="field wide">THUMBNAIL
+          <div class="up-pick">
+            <label class="btn alt">PICK IMAGE<input id="up-thumb" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+            <img id="up-thumb-preview" alt="" hidden>
+          </div>
+        </div>
+        <div class="field wide" id="up-token-row">GITHUB TOKEN
+          <input class="search" id="up-token" type="password" autocomplete="off" placeholder="github_pat_...">
+          <span class="meta">A fine-grained token with <strong>Contents: Read and write</strong> on this repo. It's kept in this browser only. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make one</a></span>
+        </div>
+        <div class="field wide" id="up-token-saved" hidden>
+          <span class="meta">GitHub token saved in this browser. <button type="button" class="linkish" id="up-forget">Forget it</button></span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="submit" id="up-save">SAVE TO ARCADE</button>
+        <button class="btn ghost" type="button" id="up-cancel">CANCEL</button>
+      </div>
+      <p class="up-status" id="up-status" role="status"></p>
+    </form>
     <div class="grid" id="game-grid"></div>
   </section>
 
@@ -90,6 +135,7 @@
 
 <script src="js/config.js"></script>
 <script src="js/counter.js"></script>
-<script src="js/main.js?v=nds-tab"></script>
+<script src="js/upload.js?v=upload"></script>
+<script src="js/main.js?v=upload"></script>
 </body>
 </html>
