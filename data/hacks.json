@@ -184,5 +184,40 @@
     "description": "Revisit Kanto with quality-of-life updates and ways to obtain Pokémon from both versions.",
     "releaseUrl": "https://github.com/Deokishisu/FRLG-Plus/releases/tag/v1.5.1",
     "patchUrl": "https://raw.githubusercontent.com/Deokishisu/FRLG-Plus/5d81c49c383d1197fcde608d304ed233def3bda2/patch/frlgPlus.bps"
+  },
+  {
+    "id": "pokemon-monomyth",
+    "title": "Pokémon Monomyth",
+    "base": "Pokémon Emerald (see release for the required revision)",
+    "system": "gba",
+    "description": "Explore the untamed Athanto region in an original Pokémon adventure with its own sidequests.",
+    "releaseUrl": "https://monomyth.jp/download"
+  },
+  {
+    "id": "pokemon-wishes-of-tomorrow",
+    "title": "Pokémon Wishes of Tomorrow",
+    "base": "Pokémon Emerald (see release for the required revision)",
+    "system": "gba",
+    "patch": ".bps",
+    "description": "Race to reach Jirachi in a story-driven adventure with original areas and Shadow Pokémon.",
+    "releaseUrl": "https://flatfootlabs.com/game"
+  },
+  {
+    "id": "pokemon-crestfall",
+    "title": "Pokémon Crestfall",
+    "base": "Pokémon Emerald (see release for the required revision)",
+    "system": "gba",
+    "patch": ".bps",
+    "description": "Explore the original Enpale region with Pokémon from every generation, Mega Evolution, and quality-of-life updates.",
+    "releaseUrl": "https://www.pokecommunity.com/threads/now-available-pok%C3%A9mon-crestfall.543895/"
+  },
+  {
+    "id": "pokemon-odyssey",
+    "title": "Pokémon Odyssey",
+    "base": "Pokémon FireRed (USA) v1.0",
+    "system": "gba",
+    "patch": ".ups",
+    "description": "A completed Pokémon and Etrian Odyssey crossover with a giant labyrinth and double battles.",
+    "releaseUrl": "https://www.pokecommunity.com/threads/pokemon-odyssey-complete-v4-1-1.488536/"
   }
 ]
