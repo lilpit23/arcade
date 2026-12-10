@@ -97,7 +97,8 @@
   async function readFile(file) { return new Uint8Array(await file.arrayBuffer()); }
 
   let romSelection = 0;
-  wireDrop("#rom-drop", "#rom-file", async (file) => {
+  wireDrop("#rom-drop", "#rom-file", loadRom);
+  async function loadRom(file) {
     const selection = ++romSelection;
     rom = null;
     prepare();
@@ -120,7 +121,18 @@
       if (core) $("#system").value = core;
     }
     prepare();
-  });
+  }
+
+  // Opened from a ROM saved on the Games tab (emulator.html?local=<id>): load it from the browser library.
+  const localId = title || hackId ? null : params.get("local");
+  if (localId && window.Library) {
+    window.Library.get(localId).then((rec) => {
+      if (!rec) { status("That saved game isn't in this browser any more. Pick the ROM in step 1.", "err"); return; }
+      document.title = `${rec.title} | ${window.SITE.name}`;
+      $(".player-title").textContent = rec.title.toUpperCase();
+      loadRom(new File([rec.rom], rec.fileName));
+    }).catch(() => status("Couldn't open the saved game. Pick the ROM in step 1.", "err"));
+  }
 
   wireDrop("#patch-drop", "#patch-file", async (file) => {
     const selection = ++manualPatchSelection;

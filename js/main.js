@@ -117,16 +117,17 @@
       const href = g.direct ? g.path : `play.html?id=${encodeURIComponent(g.id)}`;
       const n = plays[g.id] || 0;
       return `<article class="card" style="--accent:${esc(g.color)}">
-        ${thumb(g, `<span class="plays">&#9654; ${n.toLocaleString()} ${n === 1 ? "PLAY" : "PLAYS"}</span>`)}
+        ${thumb(g, g.local ? "" : `<span class="plays">&#9654; ${n.toLocaleString()} ${n === 1 ? "PLAY" : "PLAYS"}</span>`)}
         <div class="card-body">
           <h3 class="card-title">${esc(g.title)}</h3>
           <p class="card-desc">${esc(g.description)}</p>
-          <div class="meta">&#127918; ${esc(g.controls || "")}</div>
+          <div class="meta">${g.local ? "&#128190; Saved on this device only" : `&#127918; ${esc(g.controls || "")}`}</div>
           <div class="tags">${(g.tags || []).map((t) => `<span class="tag">#${esc(t)}</span>`).join("")}</div>
           <div class="btn-row">
             <a class="btn" href="${esc(href)}">PLAY</a>
             ${g.source ? `<a class="btn ghost" href="${esc(g.source)}" target="_blank" rel="noopener">SOURCE</a>` : ""}
-            ${g.uploaded && window.Uploader && window.Uploader.canEdit() ? `<button type="button" class="btn danger" data-remove="${esc(g.id)}">REMOVE</button>` : ""}
+            ${g.local ? `<button type="button" class="btn danger" data-remove-local="${esc(g.id)}">REMOVE</button>`
+              : g.uploaded && window.Uploader && window.Uploader.canEdit() ? `<button type="button" class="btn danger" data-remove="${esc(g.id)}">REMOVE</button>` : ""}
           </div>
         </div>
       </article>`;
@@ -144,16 +145,25 @@
   $("#game-sort").onchange = (e) => { gameState.sort = e.target.value; store("arcade.sort", gameState.sort); renderGames(); };
   $("#game-search").oninput = (e) => { gameState.q = e.target.value.trim(); renderGames(); };
 
-  loadJSON("data/games.json").then(async (data) => {
-    games = window.Uploader ? window.Uploader.mergePending(data) : data;
+  // Repo games from data/games.json, plus ROMs saved in this browser (js/library.js).
+  const localGames = () => (window.Library ? window.Library.list() : Promise.resolve([]))
+    .then((list) => list.map(window.Library.toGame)).catch(() => []);
+
+  Promise.all([
+    loadJSON("data/games.json").catch((e) => { console.warn(e); return null; }),
+    localGames(),
+  ]).then(async ([data, local]) => {
+    if (!data && !local.length) {
+      $("#game-grid").innerHTML = `<div class="empty">COULD NOT LOAD GAMES</div>`;
+      return;
+    }
+    games = [...(window.Uploader ? window.Uploader.mergePending(data || []) : data || []), ...local];
     renderGames(); // draw immediately, fill in counts when they arrive
-    gameState.plays = await window.Counter.getAll(games.map((g) => g.id));
+    gameState.plays = await window.Counter.getAll(games.filter((g) => !g.local).map((g) => g.id));
     $("#counter-note").textContent = window.Counter.mode === "global"
       ? "Play counts are shared by all players."
       : "Play counts are from this device only.";
     renderGames();
-  }).catch((e) => {
-    $("#game-grid").innerHTML = `<div class="empty">COULD NOT LOAD GAMES<br>${esc(e.message)}</div>`;
   });
 
   // ---------- ROM hacks ----------

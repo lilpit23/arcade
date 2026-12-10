@@ -18,6 +18,8 @@ On the Games tab, press **+ ADD GAME**, give it a title, pick the game (a single
 
 Saving needs a GitHub fine-grained personal access token with **Contents: Read and write** on this repo. It's stored only in your browser. With a token saved, uploaded games show a **REMOVE** button that deletes them from the repo.
 
+**ROMs (`.gba`, `.nds`)** picked with **PICK ROM** are saved in that browser only (IndexedDB), never uploaded, and need no token. Their cards say "Saved on this device only" and open the Retro Emulator (GBA) or the NDS tab with the ROM already loaded. To accept more ROM types, add them to `SYSTEMS` in `js/library.js`.
+
 The repo and branch it commits to are set in `js/config.js` under `repo`. Use the branch GitHub Pages deploys from.
 
 You can still add a game by hand: put its files in `games/<game-id>/` and add an entry to `data/games.json` with `id`, `title`, `type`, `description`, `path`, and optionally `thumb`, `glyph`, `color`, `controls`, `tags`, `license`, `source` and `added`.

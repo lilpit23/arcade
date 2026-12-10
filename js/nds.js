@@ -119,6 +119,17 @@
     $("#start").disabled = false;
   }
 
+  // Opened from a ROM saved on the Games tab (nds.html?local=<id>): load it from the browser library.
+  const localId = new URLSearchParams(location.search).get("local");
+  if (localId && window.Library) {
+    window.Library.get(localId).then((rec) => {
+      if (!rec) { status("That saved game isn't in this browser any more. Pick the .nds file below.", "err"); return; }
+      document.title = `${rec.title} | ${window.SITE.name}`;
+      $("#setup .panel h2").textContent = rec.title.toUpperCase();
+      pick(new File([rec.rom], rec.fileName));
+    }).catch(() => status("Couldn't open the saved game. Pick the .nds file below.", "err"));
+  }
+
   function when(t) {
     const d = new Date(t), now = new Date();
     const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

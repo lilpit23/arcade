@@ -109,11 +109,14 @@
   let gameFiles = []; // [{ path, file }], path relative to the game folder
   let entry = "";
   let thumbFile = null;
+  let romFile = null; // a .gba / .nds ROM: saved in this browser (js/library.js), not the repo
+  const GAME_HINT = $("#up-game-info").textContent;
+  if (window.Library) $("#up-rom").accept = window.Library.accept;
 
   function showTokenState() {
     const has = !!token();
-    $("#up-token-row").hidden = has;
-    $("#up-token-saved").hidden = !has;
+    $("#up-token-row").hidden = has || !!romFile; // ROMs are saved locally, so no token needed
+    $("#up-token-saved").hidden = !has || !!romFile;
   }
 
   function toggle(open) {
@@ -131,6 +134,9 @@
     gameFiles = [{ path: "index.html", file: f }];
     entry = "index.html";
     $("#up-folder").value = "";
+    $("#up-rom").value = "";
+    romFile = null;
+    showTokenState();
     $("#up-game-info").textContent = `${f.name} (${kb(f.size)})`;
   };
 
@@ -143,10 +149,30 @@
       .sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
     entry = html.find((p) => /^index\.html?$/i.test(p)) || html[0] || "";
     $("#up-file").value = "";
+    $("#up-rom").value = "";
+    romFile = null;
+    showTokenState();
     const total = gameFiles.reduce((n, g) => n + g.file.size, 0);
     $("#up-game-info").textContent = entry
       ? `${gameFiles.length} files (${kb(total)}), starts at ${entry}`
       : "That folder has no .html file to start the game from.";
+  };
+
+  $("#up-rom").onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const system = window.Library && window.Library.systemOf(f.name);
+    if (!system) {
+      e.target.value = "";
+      return status(`Only ${window.Library ? window.Library.accept.replace(/,/g, ", ") : ".gba, .nds"} ROMs can be added.`, "err");
+    }
+    romFile = f;
+    gameFiles = []; entry = "";
+    $("#up-file").value = "";
+    $("#up-folder").value = "";
+    $("#up-game-info").textContent = `${f.name} (${kb(f.size)}), ${window.Library.SYSTEMS[system].name} ROM. Saved in this browser only, never uploaded.`;
+    status("");
+    showTokenState();
   };
 
   $("#up-thumb").onchange = (e) => {
@@ -162,7 +188,8 @@
     e.preventDefault();
     const title = $("#up-title").value.trim();
     if (!title) return status("Give the game a title.", "err");
-    if (!gameFiles.length || !entry) return status("Pick an HTML file or a game folder.", "err");
+    if (romFile) return saveRom(title);
+    if (!gameFiles.length || !entry) return status("Pick an HTML file, a game folder or a ROM.", "err");
     if (!thumbFile) return status("Pick a thumbnail image.", "err");
     const big = gameFiles.find((g) => g.file.size > 95 * 1048576);
     if (big) return status(`${big.path} is over GitHub's 100 MB file limit.`, "err");
@@ -215,11 +242,7 @@
       p.added.push({ at: Date.now(), game });
       writePending(p);
       if (window.Arcade) window.Arcade.setGames(mergePending(window.Arcade.games()));
-      form.reset();
-      gameFiles = []; entry = ""; thumbFile = null;
-      $("#up-thumb-preview").hidden = true;
-      $("#up-game-info").textContent = "A single .html game, or a folder with an index.html. Unzip .zip games first.";
-      showTokenState();
+      resetForm();
       status(`Saved "${title}". It'll be playable in about a minute, once GitHub Pages rebuilds.`, "ok");
     } catch (err) {
       if (err.status === 401) { set(TOKEN_KEY, null); showTokenState(); }
@@ -228,6 +251,61 @@
       btn.disabled = false;
     }
   };
+
+  function resetForm() {
+    form.reset();
+    gameFiles = []; entry = ""; thumbFile = null; romFile = null;
+    $("#up-thumb-preview").hidden = true;
+    $("#up-game-info").textContent = GAME_HINT;
+    showTokenState();
+  }
+
+  // ROMs go to IndexedDB in this browser, not to GitHub.
+  async function saveRom(title) {
+    if (!thumbFile) return status("Pick a thumbnail image.", "err");
+    const btn = $("#up-save");
+    btn.disabled = true;
+    status("Saving to this browser...");
+    try {
+      const system = window.Library.systemOf(romFile.name);
+      const rec = {
+        id: `local-${slug(title)}-${Date.now().toString(36)}`,
+        title,
+        system,
+        type: $("#up-type").value.trim().toLowerCase() || system,
+        description: $("#up-desc").value.trim(),
+        controls: $("#up-controls").value.trim(),
+        fileName: romFile.name,
+        rom: new Blob([await romFile.arrayBuffer()], { type: "application/octet-stream" }),
+        thumb: new Blob([await thumbFile.arrayBuffer()], { type: thumbFile.type || "image/png" }),
+        added: new Date().toISOString().slice(0, 10),
+      };
+      await window.Library.put(rec);
+      if (window.Arcade) window.Arcade.setGames([...window.Arcade.games(), window.Library.toGame(rec)]);
+      resetForm();
+      status(`Saved "${title}" in this browser. Press PLAY on its card.`, "ok");
+    } catch (err) {
+      status(err && err.name === "QuotaExceededError"
+        ? "This browser is out of storage space. Remove some saved ROMs and try again."
+        : "Couldn't save the ROM in this browser: " + (err && err.message || err), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-remove-local]");
+    if (!b) return;
+    const id = b.dataset.removeLocal;
+    const g = window.Arcade && window.Arcade.games().find((x) => x.id === id);
+    if (!g || !confirm(`Remove "${g.title}" from this browser? Your save states for it are kept.`)) return;
+    try {
+      await window.Library.remove(id);
+      window.Arcade.setGames(window.Arcade.games().filter((x) => x.id !== id));
+    } catch (err) {
+      alert("Couldn't remove it: " + (err && err.message || err));
+    }
+  });
 
   // ---------- remove ----------
   document.addEventListener("click", async (e) => {

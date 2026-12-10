@@ -47,7 +47,7 @@
 
     <form class="panel upload" id="upload-panel" hidden>
       <h2>ADD A GAME</h2>
-      <p class="meta">The game is committed to the site's GitHub repo, so it stays for everyone. It's playable about a minute after you save, once GitHub Pages rebuilds.</p>
+      <p class="meta">HTML games are committed to the site's GitHub repo, so they stay for everyone and are playable about a minute after you save. ROMs stay in this browser only and are never uploaded.</p>
       <div class="up-grid">
         <label class="field">TITLE
           <input class="search" id="up-title" type="text" required maxlength="80" placeholder="My Game">
@@ -65,8 +65,9 @@
           <div class="up-pick">
             <label class="btn alt">PICK HTML FILE<input id="up-file" type="file" accept=".html,.htm,text/html" hidden></label>
             <label class="btn alt">PICK GAME FOLDER<input id="up-folder" type="file" webkitdirectory multiple hidden></label>
+            <label class="btn alt">PICK ROM (.GBA / .NDS)<input id="up-rom" type="file" accept=".gba,.nds" hidden></label>
           </div>
-          <span class="meta" id="up-game-info">A single .html game, or a folder with an index.html. Unzip .zip games first.</span>
+          <span class="meta" id="up-game-info">A single .html game or a folder with an index.html (saved to the repo for everyone), or a .gba / .nds ROM (saved in this browser only).</span>
         </div>
         <div class="field wide">THUMBNAIL
           <div class="up-pick">
@@ -135,7 +136,8 @@
 
 <script src="js/config.js"></script>
 <script src="js/counter.js"></script>
-<script src="js/upload.js?v=upload"></script>
-<script src="js/main.js?v=upload"></script>
+<script src="js/library.js?v=roms"></script>
+<script src="js/upload.js?v=roms"></script>
+<script src="js/main.js?v=roms"></script>
 </body>
 </html>
