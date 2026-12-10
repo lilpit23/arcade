@@ -53,18 +53,41 @@
       t.onabort = () => reject(t.error);
     });
   }
-  const slotKey = (slot) => `${rom.key}#${slot}`;
-  const putState = (slot, state) => tx("readwrite", (s) => s.put({ state, time: Date.now() }, slotKey(slot)));
-  const getState = (slot) => tx("readonly", (s) => s.get(slotKey(slot)));
+  // A save state only loads in the core that made it, so each state records its core and each core
+  // keeps its own autosave. Loading another core's state silently fails, then the next autosave would
+  // overwrite the good one. States from before this change have no core and use the old "#0" autosave key.
+  const CORE_NAMES = { melonds: "melonDS", desmume2015: "DeSmuME" };
+  const coreName = (c) => CORE_NAMES[c] || c;
+  const curCore = () => $("#core").value;
+  const LEGACY_AUTO = () => `${rom.key}#0`;
+  const autoKey = (core) => `${rom.key}#auto-${core}`;
+  const slotKey = (slot) => (slot === AUTO ? autoKey(curCore()) : `${rom.key}#${slot}`);
+  const putState = (slot, state) => tx("readwrite", (s) => s.put({ state, time: Date.now(), core: curCore() }, slotKey(slot)));
+  async function getState(slot) {
+    const v = await tx("readonly", (s) => s.get(slotKey(slot)));
+    if (v || slot !== AUTO) return v;
+    const old = await tx("readonly", (s) => s.get(LEGACY_AUTO()));
+    return old && (!old.core || old.core === curCore()) ? old : undefined;
+  }
+  // { [slot]: { time, core } } for this core's view, plus autosaves other cores made.
   async function slotInfo() {
-    const keys = await tx("readonly", (s) => s.getAllKeys(IDBKeyRange.bound(`${rom.key}#`, `${rom.key}#￿`)));
-    const info = {};
+    const keys = await tx("readonly", (s) => s.getAllKeys(IDBKeyRange.bound(`${rom.key}#`, `${rom.key}#\uffff`)));
+    const info = {}, otherAutos = {};
     await Promise.all((keys || []).map(async (k) => {
-      const slot = Number(k.slice(k.lastIndexOf("#") + 1));
       const v = await tx("readonly", (s) => s.get(k));
-      if (v) info[slot] = v.time;
+      if (!v) return;
+      const tail = k.slice(k.lastIndexOf("#") + 1);
+      const auto = /^auto-(.+)$/.exec(tail);
+      if (auto) {
+        if (auto[1] === curCore()) info[AUTO] = { time: v.time, core: auto[1] };
+        else otherAutos[auto[1]] = v.time;
+      } else if (tail === "0") {
+        if (!info[AUTO] && (!v.core || v.core === curCore())) info[AUTO] = { time: v.time, core: v.core, legacy: true };
+      } else {
+        info[Number(tail)] = { time: v.time, core: v.core };
+      }
     }));
-    return info;
+    return { info, otherAutos };
   }
 
   // ---------- identify the game ----------
@@ -83,7 +106,7 @@
   $("#core").value = pref("nds.core") || "melonds";
   $("#autosave-every").value = pref("nds.autosave") || "60";
   $("#resume").checked = pref("nds.resume") !== "0";
-  $("#core").onchange = () => pref("nds.core", $("#core").value);
+  $("#core").onchange = () => { pref("nds.core", $("#core").value); describeReady(); };
   $("#autosave-every").onchange = () => { pref("nds.autosave", $("#autosave-every").value); scheduleAutosave(); };
   $("#resume").onchange = () => pref("nds.resume", $("#resume").checked ? "1" : "0");
 
@@ -110,13 +133,22 @@
     if (mine !== selection) return;
     rom = { name: file.name, bytes, ...identify(file.name, bytes) };
     $("#rom-name").textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
-    let auto = null;
-    try { auto = await getState(AUTO); } catch {}
     if (mine !== selection) return;
-    status(auto
-      ? `Ready: ${esc(rom.label)}. Autosave from ${esc(when(auto.time))} found. Press START.`
-      : `Ready: ${esc(rom.label)}. Press START.`, "ok");
+    await describeReady();
+    if (mine !== selection) return;
     $("#start").disabled = false;
+  }
+
+  async function describeReady() {
+    if (!rom) return;
+    let auto = null, others = {};
+    try { auto = await getState(AUTO); others = (await slotInfo()).otherAutos; } catch {}
+    const other = Object.keys(others).sort((a, b) => others[b] - others[a])[0];
+    let msg = `Ready: ${esc(rom.label)}.`;
+    if (auto) msg += ` ${esc(coreName(curCore()))} autosave from ${esc(when(auto.time))} found.`;
+    else if (other) msg += ` There's an autosave from ${esc(coreName(other))} (${esc(when(others[other]))}). Switch CORE to ${esc(coreName(other))} to resume it.`;
+    status(msg + (auto ? " Press START to resume or START FRESH to skip it." : " Press START."), "ok");
+    $("#start-fresh").hidden = !auto;
   }
 
   // Opened from a ROM saved on the Games tab (nds.html?local=<id>): load it from the browser library.
@@ -137,6 +169,8 @@
   }
 
   // ---------- start ----------
+  let skipResume = false;
+  $("#start-fresh").onclick = () => { skipResume = true; $("#start").onclick(); };
   $("#start").onclick = () => {
     if (!rom) return;
     window.EJS_player = "#game";
@@ -169,7 +203,7 @@
     // Let fast forward run as fast as the device allows (EmulatorJS caps it at 3x by default).
     try { gm.functions.setFastForwardRatio(0); } catch (e) { console.warn("Couldn't uncap fast forward", e); }
     const finish = () => { ready = true; scheduleAutosave(); };
-    if (!$("#resume").checked) return finish();
+    if (!$("#resume").checked || skipResume) return finish();
     getState(AUTO).then((auto) => {
       if (!auto) return finish();
       // Give the core a moment to settle before restoring.
@@ -206,6 +240,10 @@
     try {
       const v = await getState(slot);
       if (!v) { toast(slot === AUTO ? "NO AUTOSAVE YET" : `SLOT ${slot} IS EMPTY`, true); return; }
+      if (v.core && v.core !== curCore()) {
+        toast(`SLOT ${slot} IS FROM ${coreName(v.core).toUpperCase()}: SWITCH CORE TO LOAD IT`, true);
+        return;
+      }
       gm.loadState(v.state);
       ready = true;
       toast(slot === AUTO ? "LOADED AUTOSAVE" : `LOADED SLOT ${slot}`);
@@ -218,7 +256,10 @@
 
   async function clearSlot(slot) {
     if (!confirm(`Delete ${slot === AUTO ? "the autosave" : "slot " + slot}?`)) return;
-    try { await tx("readwrite", (s) => s.delete(slotKey(slot))); } catch {}
+    try {
+      await tx("readwrite", (s) => s.delete(slotKey(slot)));
+      if (slot === AUTO) await tx("readwrite", (s) => s.delete(LEGACY_AUTO()));
+    } catch {}
     renderSlots();
   }
 
@@ -359,17 +400,19 @@
   async function renderSlots() {
     if (!rom) return;
     let info = {};
-    try { info = await slotInfo(); } catch {}
+    try { info = (await slotInfo()).info; } catch {}
     const cell = (slot) => {
-      const t = info[slot];
+      const v = info[slot];
+      const other = v && v.core && v.core !== curCore();
+      const t = v && v.time;
       const name = slot === AUTO ? "AUTO" : `SLOT ${slot}`;
       const hint = slot === AUTO ? "" : `<kbd>F${slot}</kbd>`;
       return `<div class="slot${t ? " filled" : ""}" data-slot="${slot}">
         <div class="slot-name">${name}${hint}</div>
-        <div class="slot-time">${t ? esc(when(t)) : "empty"}</div>
+        <div class="slot-time">${t ? esc(when(t)) + (other ? ` &middot; ${esc(coreName(v.core))}` : "") : "empty"}</div>
         <div class="btn-row">
           ${slot === AUTO ? "" : `<button class="btn" type="button" data-act="save">SAVE</button>`}
-          <button class="btn alt" type="button" data-act="load"${t ? "" : " disabled"}>LOAD</button>
+          <button class="btn alt" type="button" data-act="load"${t && !other ? "" : " disabled"}${other ? ` title="Made with ${esc(coreName(v.core))}. Switch CORE to load it."` : ""}>LOAD</button>
           ${t ? `<button class="btn ghost" type="button" data-act="del" title="Delete">&times;</button>` : ""}
         </div>
       </div>`;
