@@ -300,5 +300,66 @@
       "action RPG"
     ],
     "added": "2026-11-19"
+  },
+  {
+    "id": "pokepath-td",
+    "title": "PokéPath TD",
+    "type": "fan games",
+    "description": "Build a Pokémon team, defend routes, and evolve your towers between runs. Links to the creator’s legacy browser edition.",
+    "link": "https://khydra98.itch.io/pokepath-legacy",
+    "glyph": "TD",
+    "color": "#d87d3b",
+    "tags": [
+      "pokemon",
+      "tower defense",
+      "browser"
+    ],
+    "added": "2026-12-10"
+  },
+  {
+    "id": "pokevoid",
+    "title": "PokéVoid",
+    "type": "fan games",
+    "description": "A browser roguelite based on PokéRogue, with fusion forms and the ability to catch a trainer’s Pokémon mid-battle.",
+    "link": "https://pokevoid.com/",
+    "repo": "https://github.com/smittynugget/pokevoid",
+    "glyph": "VOID",
+    "color": "#925bd0",
+    "tags": [
+      "pokemon",
+      "roguelite",
+      "browser"
+    ],
+    "added": "2026-12-10"
+  },
+  {
+    "id": "pokedoku",
+    "title": "PokeDoku",
+    "type": "fan games",
+    "description": "Fill a daily 3×3 grid with Pokémon that match both the row and column clues.",
+    "link": "https://pokedoku.com/",
+    "glyph": "3×3",
+    "color": "#327d94",
+    "tags": [
+      "pokemon",
+      "daily puzzle",
+      "browser"
+    ],
+    "added": "2026-12-10"
+  },
+  {
+    "id": "pokefarm-q",
+    "title": "PokéFarm Q",
+    "type": "fan games",
+    "description": "Hatch eggs, breed Pokémon, and fill your Pokédex in a cozy online collecting game.",
+    "link": "https://pokefarm.com/",
+    "glyph": "EGG",
+    "color": "#56884f",
+    "tags": [
+      "pokemon",
+      "collecting",
+      "browser"
+    ],
+    "added": "2026-12-10"
   }
 ]
