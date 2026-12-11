@@ -14,7 +14,7 @@ Edit `js/config.js` to change the site name, tagline and play counter:
 - `counter: "local"` counts plays per device only.
 
 ## Add a game
-On the Games tab, press **+ ADD GAME**, give it a title, pick the game (a single `.html` file, or a folder with an `index.html`) and a thumbnail, then press **SAVE TO ARCADE**. The page commits the files to `games/<id>/`, the thumbnail to `thumbs/`, and an entry to `data/games.json`, so the game stays for every visitor. It's playable about a minute later, once GitHub Pages rebuilds.
+On the Games tab, press **+ ADD GAME**, give it a title, pick the game (a single `.html` file, a `.zip` of the game, or a folder with an `index.html`) and a thumbnail, then press **SAVE TO ARCADE**. The page commits the files to `games/<id>/`, the thumbnail to `thumbs/`, and an entry to `data/games.json`, so the game stays for every visitor. It's playable about a minute later, once GitHub Pages rebuilds.
 
 Saving needs a GitHub fine-grained personal access token with **Contents: Read and write** on this repo. It's stored only in your browser. With a token saved, uploaded games show a **REMOVE** button that deletes them from the repo.
 

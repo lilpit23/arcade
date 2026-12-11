@@ -64,10 +64,11 @@
         <div class="field wide">GAME
           <div class="up-pick">
             <label class="btn alt">PICK HTML FILE<input id="up-file" type="file" accept=".html,.htm,text/html" hidden></label>
+            <label class="btn alt">PICK .ZIP<input id="up-zip" type="file" accept=".zip,application/zip" hidden></label>
             <label class="btn alt">PICK GAME FOLDER<input id="up-folder" type="file" webkitdirectory multiple hidden></label>
             <label class="btn alt">PICK ROM (.GBA / .NDS)<input id="up-rom" type="file" accept=".gba,.nds" hidden></label>
           </div>
-          <span class="meta" id="up-game-info">A single .html game or a folder with an index.html (saved to the repo for everyone), or a .gba / .nds ROM (saved in this browser only).</span>
+          <span class="meta" id="up-game-info">An .html game, a .zip of a game, or a game folder (saved to the repo for everyone), or a .gba / .nds ROM (saved in this browser only). The folder window hides the files inside: click the game folder once, then press Upload or Select.</span>
         </div>
         <div class="field wide">THUMBNAIL
           <div class="up-pick">
@@ -137,7 +138,7 @@
 <script src="js/config.js"></script>
 <script src="js/counter.js"></script>
 <script src="js/library.js?v=roms"></script>
-<script src="js/upload.js?v=roms"></script>
+<script src="js/upload.js?v=zip"></script>
 <script src="js/main.js?v=roms"></script>
 </body>
 </html>

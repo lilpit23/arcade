@@ -134,29 +134,91 @@
     gameFiles = [{ path: "index.html", file: f }];
     entry = "index.html";
     $("#up-folder").value = "";
+    $("#up-zip").value = "";
     $("#up-rom").value = "";
     romFile = null;
     showTokenState();
     $("#up-game-info").textContent = `${f.name} (${kb(f.size)})`;
   };
 
-  $("#up-folder").onchange = (e) => {
-    const files = [...e.target.files].filter((f) => !/(^|\/)(\.|__MACOSX\/)/.test(f.webkitRelativePath));
-    if (!files.length) return;
-    // Drop the picked folder's own name from every path.
-    gameFiles = files.map((f) => ({ path: f.webkitRelativePath.split("/").slice(1).join("/"), file: f }));
+  // Shared by the folder and .zip pickers. `list` is [{ path, file }], path relative to the game folder.
+  function setGameFiles(list, what) {
+    gameFiles = list.filter((g) => g.path && !/(^|\/)(\.|__MACOSX\/)/.test(g.path));
     const html = gameFiles.map((g) => g.path).filter((p) => /\.html?$/i.test(p))
       .sort((a, b) => a.split("/").length - b.split("/").length || a.localeCompare(b));
     entry = html.find((p) => /^index\.html?$/i.test(p)) || html[0] || "";
     $("#up-file").value = "";
+    $("#up-folder").value = "";
+    $("#up-zip").value = "";
     $("#up-rom").value = "";
     romFile = null;
     showTokenState();
     const total = gameFiles.reduce((n, g) => n + g.file.size, 0);
-    $("#up-game-info").textContent = entry
-      ? `${gameFiles.length} files (${kb(total)}), starts at ${entry}`
-      : "That folder has no .html file to start the game from.";
+    $("#up-game-info").textContent = !gameFiles.length ? `That ${what} is empty.`
+      : entry ? `${gameFiles.length} files (${kb(total)}), starts at ${entry}`
+      : `That ${what} has no .html file to start the game from.`;
+    if (!entry) gameFiles = [];
+  }
+
+  $("#up-folder").onchange = (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    // Drop the picked folder's own name from every path.
+    setGameFiles(files.map((f) => ({ path: f.webkitRelativePath.split("/").slice(1).join("/"), file: f })), "folder");
   };
+
+  $("#up-zip").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $("#up-game-info").textContent = `Unzipping ${f.name}...`;
+    try {
+      let list = (await unzip(f)).filter((g) => !/(^|\/)(\.|__MACOSX\/)/.test(g.path));
+      // Many zips wrap everything in one folder: drop it, like the folder picker does.
+      const tops = new Set(list.map((g) => g.path.split("/")[0]));
+      if (tops.size === 1 && list.every((g) => g.path.includes("/"))) {
+        list = list.map((g) => ({ ...g, path: g.path.split("/").slice(1).join("/") }));
+      }
+      setGameFiles(list, "zip");
+    } catch (err) {
+      gameFiles = []; entry = "";
+      e.target.value = "";
+      $("#up-game-info").textContent = `Couldn't open ${f.name}: ${err.message}`;
+    }
+  };
+
+  // Minimal .zip reader: stored and deflated entries, using the browser's own DecompressionStream.
+  async function unzip(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const dv = new DataView(buf.buffer);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("it isn't a .zip file");
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    if (p === 0xffffffff) throw new Error("zip64 files aren't supported");
+    const out = [];
+    for (let n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("the zip is damaged");
+      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
+      const size = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
+      const local = dv.getUint32(p + 42, true);
+      const name = new TextDecoder(flags & 0x800 ? "utf-8" : "latin1").decode(buf.subarray(p + 46, p + 46 + nameLen)).replace(/\\/g, "/");
+      p += 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith("/")) continue;
+      if (flags & 1) throw new Error("password-protected zips aren't supported");
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const data = buf.subarray(start, start + size);
+      let blob;
+      if (method === 0) blob = new Blob([data]);
+      else if (method === 8) blob = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+      else throw new Error(`${name} uses a compression type browsers can't open`);
+      out.push({ path: name, file: blob });
+    }
+    return out;
+  }
 
   $("#up-rom").onchange = (e) => {
     const f = e.target.files[0];
@@ -170,6 +232,7 @@
     gameFiles = []; entry = "";
     $("#up-file").value = "";
     $("#up-folder").value = "";
+    $("#up-zip").value = "";
     $("#up-game-info").textContent = `${f.name} (${kb(f.size)}), ${window.Library.SYSTEMS[system].name} ROM. Saved in this browser only, never uploaded.`;
     status("");
     showTokenState();
@@ -189,7 +252,7 @@
     const title = $("#up-title").value.trim();
     if (!title) return status("Give the game a title.", "err");
     if (romFile) return saveRom(title);
-    if (!gameFiles.length || !entry) return status("Pick an HTML file, a game folder or a ROM.", "err");
+    if (!gameFiles.length || !entry) return status("Pick an HTML file, a .zip, a game folder or a ROM.", "err");
     if (!thumbFile) return status("Pick a thumbnail image.", "err");
     const big = gameFiles.find((g) => g.file.size > 95 * 1048576);
     if (big) return status(`${big.path} is over GitHub's 100 MB file limit.`, "err");
